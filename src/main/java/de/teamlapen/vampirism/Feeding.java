@@ -154,15 +154,9 @@ public final class Feeding {
                 biter.displayClientMessage(Component.translatable("message.vampirism.drained"), true);
                 return false;
             }
-            return isBehind(biter, victim);
+            return true;
         }
         return mobBlood(target) > 0;
-    }
-
-    private static boolean isBehind(Player biter, LivingEntity victim) {
-        Vec3 look = victim.getViewVector(1f).multiply(1, 0, 1).normalize();
-        Vec3 toBiter = biter.position().subtract(victim.position()).multiply(1, 0, 1).normalize();
-        return look.dot(toBiter) < 0.3;
     }
 
     private static boolean inReach(Player biter, LivingEntity target) {

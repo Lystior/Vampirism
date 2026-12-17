@@ -7,7 +7,7 @@ A stripped-down fork of [Vampirism](https://github.com/TeamLapen/Vampirism) by T
 - You only become a vampire through `/vampirism make [players]` (`/vampirism cure [players]` to undo).
 - Blood replaces hunger. Food refills blood, and so do bites and Blood Bottles.
 - Vampires get +2 hearts, +1 attack damage and heal from blood. No sun damage.
-- Hold the bite key (V) on a player from behind to slowly drain their XP into you, gaining blood as it flows.
+- Hold the bite key (V) on a player (from any side) to slowly drain their XP into you, gaining blood as it flows.
   Bite mobs to drink their blood (and a little XP). Mobs drained dry die.
 - When your blood is full, extra blood fills glass bottles in your inventory into Blood Bottles.
 - Mob blood amounts are a data map: `data/vampirism/data_maps/entity_type/entity_blood.json`.
