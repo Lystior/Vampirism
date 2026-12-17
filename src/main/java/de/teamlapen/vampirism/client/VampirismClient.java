@@ -1,7 +1,9 @@
 package de.teamlapen.vampirism.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.systems.RenderSystem;
 import de.teamlapen.vampirism.BloodBottleItem;
+import de.teamlapen.vampirism.Feeding;
 import de.teamlapen.vampirism.ModRegistry;
 import de.teamlapen.vampirism.VampireData;
 import de.teamlapen.vampirism.VampirismMod;
@@ -12,7 +14,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.EntityHitResult;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -20,6 +26,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
@@ -36,6 +43,7 @@ public final class VampirismClient {
     private static final ResourceLocation HALF = VampirismMod.id("blood_bar/half");
     private static final ResourceLocation THREE_QUARTER = VampirismMod.id("blood_bar/three_quarter");
     private static final ResourceLocation FULL = VampirismMod.id("blood_bar/full");
+    private static final ResourceLocation FANG = VampirismMod.id("fang/fang");
     private static boolean biteHeld;
 
     private VampirismClient() {
@@ -82,7 +90,17 @@ public final class VampirismClient {
 
         @SubscribeEvent
         public static void onRenderLayer(RenderGuiLayerEvent.Pre event) {
-            if (ClientVampire.vampire && event.getName().equals(VanillaGuiLayers.FOOD_LEVEL)) event.setCanceled(true);
+            if (!ClientVampire.vampire) return;
+            if (event.getName().equals(VanillaGuiLayers.FOOD_LEVEL)) {
+                event.setCanceled(true);
+            } else if (event.getName().equals(VanillaGuiLayers.CROSSHAIR) && renderFangs(event.getGuiGraphics())) {
+                event.setCanceled(true);
+            }
+        }
+
+        @SubscribeEvent
+        public static void onFov(ComputeFovModifierEvent event) {
+            if (ClientVampire.held) event.setNewFovModifier(1f);
         }
 
         @SubscribeEvent
@@ -90,6 +108,31 @@ public final class VampirismClient {
             ClientVampire.reset();
             biteHeld = false;
         }
+    }
+
+    private static boolean renderFangs(GuiGraphics graphics) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.player.isSpectator() || !mc.options.getCameraType().isFirstPerson()) return false;
+        if (!(mc.hitResult instanceof EntityHitResult hit) || !canBite(mc, hit.getEntity())) return false;
+        int left = graphics.guiWidth() / 2 - 8;
+        int top = graphics.guiHeight() / 2 - 4;
+        float alpha = ClientVampire.feeding ? 0.6f + 0.35f * (float) Math.sin(mc.gui.getGuiTicks() * 0.3f) : 0.9f;
+        RenderSystem.enableBlend();
+        graphics.setColor(0.85f, 0.05f, 0.08f, alpha);
+        graphics.blitSprite(FANG, left, top, 16, 10);
+        graphics.setColor(1f, 1f, 1f, 1f);
+        RenderSystem.disableBlend();
+        return true;
+    }
+
+    private static boolean canBite(Minecraft mc, Entity entity) {
+        if (!(entity instanceof LivingEntity target) || !target.isAlive() || target.isInvisible() || target == mc.player) return false;
+        if (target instanceof Player other) {
+            if (mc.getConnection() == null) return false;
+            PlayerInfo info = mc.getConnection().getPlayerInfo(other.getUUID());
+            return info != null && info.getGameMode() != GameType.CREATIVE && info.getGameMode() != GameType.SPECTATOR;
+        }
+        return Feeding.maxMobBlood(target) > 0;
     }
 
     private static void renderBloodBar(GuiGraphics graphics, DeltaTracker delta) {

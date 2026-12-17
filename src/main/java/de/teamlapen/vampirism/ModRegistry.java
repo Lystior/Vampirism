@@ -32,13 +32,12 @@ public class ModRegistry {
     public static final Supplier<AttachmentType<Integer>> MOB_BLOOD = ATTACHMENTS.register("mob_blood", () -> AttachmentType.builder(() -> -1).serialize(Codec.INT).build());
 
     public static final DeferredHolder<SoundEvent, SoundEvent> BITE_SOUND = SOUNDS.register("entity.vampire_bite", () -> SoundEvent.createVariableRangeEvent(VampirismMod.id("entity.vampire_bite")));
-    public static final DeferredHolder<SoundEvent, SoundEvent> FEEDING_SOUND = SOUNDS.register("entity.vampire_feeding", () -> SoundEvent.createVariableRangeEvent(VampirismMod.id("entity.vampire_feeding")));
 
     public record EntityBlood(int blood) {
         public static final Codec<EntityBlood> CODEC = RecordCodecBuilder.create(i -> i.group(Codec.intRange(0, 1000).fieldOf("blood").forGetter(EntityBlood::blood)).apply(i, EntityBlood::new));
     }
 
-    public static final DataMapType<EntityType<?>, EntityBlood> ENTITY_BLOOD = DataMapType.builder(VampirismMod.id("entity_blood"), Registries.ENTITY_TYPE, EntityBlood.CODEC).build();
+    public static final DataMapType<EntityType<?>, EntityBlood> ENTITY_BLOOD = DataMapType.builder(VampirismMod.id("entity_blood"), Registries.ENTITY_TYPE, EntityBlood.CODEC).synced(EntityBlood.CODEC, false).build();
 
     static void register(IEventBus bus) {
         ITEMS.register(bus);

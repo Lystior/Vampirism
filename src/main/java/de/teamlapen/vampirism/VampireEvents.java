@@ -44,6 +44,7 @@ public final class VampireEvents {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         VampireData data = player.getData(ModRegistry.VAMPIRE);
         applyModifiers(player, data.vampire);
+        if (data.heldTicks > 0) data.heldTicks--;
         if (data.vampire) {
             tickBlood(player, data);
             if (data.isFeeding()) Feeding.tick(player, data);
@@ -201,12 +202,14 @@ public final class VampireEvents {
 
     private static void sync(ServerPlayer player, VampireData data, boolean force) {
         boolean feeding = data.isFeeding();
-        if (!force && !data.dirty && data.blood == data.lastSentBlood && data.vampire == data.lastSentVampire && feeding == data.lastSentFeeding && Math.abs(data.saturation - data.lastSentSaturation) < 0.01f) return;
+        boolean held = data.isHeld();
+        if (!force && !data.dirty && data.blood == data.lastSentBlood && data.vampire == data.lastSentVampire && feeding == data.lastSentFeeding && held == data.lastSentHeld && Math.abs(data.saturation - data.lastSentSaturation) < 0.01f) return;
         data.dirty = false;
         data.lastSentBlood = data.blood;
         data.lastSentSaturation = data.saturation;
         data.lastSentVampire = data.vampire;
         data.lastSentFeeding = feeding;
-        PacketDistributor.sendToPlayer(player, new SyncVampirePayload(data.vampire, data.blood, data.saturation, feeding));
+        data.lastSentHeld = held;
+        PacketDistributor.sendToPlayer(player, new SyncVampirePayload(data.vampire, data.blood, data.saturation, feeding, held));
     }
 }

@@ -5,14 +5,5 @@
       "vampirism:vampire_bite_long"
     ],
     "subtitle": "subtitles.vampirism.player.bite"
-  },
-  "entity.vampire_feeding": {
-    "sounds": [
-      {
-        "stream": true,
-        "name": "vampirism:vampire_feeding"
-      }
-    ],
-    "subtitle": "subtitles.vampirism.player.feeding"
   }
 }

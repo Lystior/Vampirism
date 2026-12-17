@@ -18,15 +18,22 @@ public class VampireData implements INBTSerializable<CompoundTag> {
     public int feedTicks;
     public float drainRate;
     public int xpBuffer;
+    public int heldTicks;
+    public int nextHeartbeat;
 
     public int lastSentBlood = -1;
     public float lastSentSaturation = -1;
     public boolean lastSentVampire;
     public boolean lastSentFeeding;
+    public boolean lastSentHeld;
     public boolean dirty = true;
 
     public boolean isFeeding() {
         return feedTarget != -1;
+    }
+
+    public boolean isHeld() {
+        return heldTicks > 0 || isFeeding();
     }
 
     public int addBlood(int amount, float saturationGain) {

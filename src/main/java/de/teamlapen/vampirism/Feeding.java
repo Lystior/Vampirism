@@ -3,7 +3,6 @@ package de.teamlapen.vampirism;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ClientboundStopSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -31,7 +30,6 @@ public final class Feeding {
     private static final float START_RATE = 1f;
     private static final float RATE_GROWTH = 1.07f;
     private static final float MAX_RATE = 24f;
-    private static final int FEEDING_SOUND_TICKS = 180;
 
     private Feeding() {
     }
@@ -45,8 +43,9 @@ public final class Feeding {
         data.feedTicks = 0;
         data.drainRate = START_RATE;
         data.xpBuffer = 0;
+        data.nextHeartbeat = 6;
         data.dirty = true;
-        biter.level().playSound(null, biter.getX(), biter.getY(), biter.getZ(), ModRegistry.BITE_SOUND.get(), SoundSource.PLAYERS, 0.8f, 1f);
+        biter.level().playSound(null, biter.getX(), biter.getY(), biter.getZ(), ModRegistry.BITE_SOUND.get(), SoundSource.PLAYERS, 0.3f, 0.9f + biter.getRandom().nextFloat() * 0.1f);
         if (target instanceof ServerPlayer victim) {
             victim.displayClientMessage(Component.translatable("message.vampirism.being_drained", biter.getDisplayName()), true);
         }
@@ -58,10 +57,6 @@ public final class Feeding {
         if (!data.isFeeding()) return;
         data.feedTarget = -1;
         data.dirty = true;
-        ClientboundStopSoundPacket packet = new ClientboundStopSoundPacket(ModRegistry.FEEDING_SOUND.getId(), SoundSource.PLAYERS);
-        for (ServerPlayer p : ((ServerLevel) biter.level()).players()) {
-            if (p.distanceToSqr(biter) < 32 * 32) p.connection.send(packet);
-        }
     }
 
     public static void tick(ServerPlayer biter, VampireData data) {
@@ -70,8 +65,13 @@ public final class Feeding {
             stop(biter);
             return;
         }
-        if (data.feedTicks % FEEDING_SOUND_TICKS == 0) {
-            biter.level().playSound(null, biter.getX(), biter.getY(), biter.getZ(), ModRegistry.FEEDING_SOUND.get(), SoundSource.PLAYERS, 0.6f, 1f);
+        if (data.feedTicks >= data.nextHeartbeat) {
+            float progress = target instanceof Player ? progress(data) : 0.3f;
+            heartbeat(biter, target, progress);
+            data.nextHeartbeat = data.feedTicks + Math.round(26 - 14 * progress);
+        }
+        if (data.feedTicks % 40 == 20) {
+            biter.playNotifySound(SoundEvents.GENERIC_DRINK, SoundSource.PLAYERS, 0.12f, 0.7f + biter.getRandom().nextFloat() * 0.1f);
         }
         if (data.feedTicks % 10 == 0) hold(biter, target);
         data.feedTicks++;
@@ -102,8 +102,21 @@ public final class Feeding {
         if (bloodGained > 0) gainBlood(biter, data, bloodGained, bloodGained * 0.8f);
         victim.causeFoodExhaustion(0.4f);
         flow(biter, victim, Math.min(12, 2 + taken / 2));
-        float progress = (data.drainRate - START_RATE) / (MAX_RATE - START_RATE);
-        biter.level().playSound(null, biter.getX(), biter.getY(), biter.getZ(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.12f, 0.5f + progress * 0.9f + biter.getRandom().nextFloat() * 0.1f);
+        if (data.feedTicks % (PLAYER_STEP * 3) == 0) {
+            biter.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.05f, 0.5f + progress(data) * 0.8f);
+        }
+    }
+
+    private static float progress(VampireData data) {
+        return Math.max(0f, Math.min(1f, (data.drainRate - START_RATE) / (MAX_RATE - START_RATE)));
+    }
+
+    private static void heartbeat(ServerPlayer biter, LivingEntity target, float progress) {
+        float pitch = 0.95f + progress * 0.2f;
+        biter.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 0.35f, pitch);
+        if (target instanceof ServerPlayer victim) {
+            victim.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 0.35f, pitch);
+        }
     }
 
     private static void drainMob(ServerPlayer biter, VampireData data, LivingEntity target) {
@@ -166,6 +179,7 @@ public final class Feeding {
 
     private static void hold(Player biter, LivingEntity target) {
         target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20, 7, false, false));
+        if (target instanceof Player victim) victim.getData(ModRegistry.VAMPIRE).heldTicks = 15;
         biter.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 25, 4, false, false));
     }
 

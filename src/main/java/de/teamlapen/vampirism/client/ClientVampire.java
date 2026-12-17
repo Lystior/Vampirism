@@ -7,6 +7,7 @@ public final class ClientVampire {
     public static int blood = 20;
     public static float saturation;
     public static boolean feeding;
+    public static boolean held;
 
     private ClientVampire() {
     }
@@ -16,6 +17,7 @@ public final class ClientVampire {
         blood = payload.blood();
         saturation = payload.saturation();
         feeding = payload.feeding();
+        held = payload.held();
     }
 
     public static void reset() {
@@ -23,5 +25,6 @@ public final class ClientVampire {
         blood = 20;
         saturation = 0;
         feeding = false;
+        held = false;
     }
 }
