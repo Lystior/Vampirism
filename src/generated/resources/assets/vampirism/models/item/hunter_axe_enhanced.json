@@ -1,6 +1,0 @@
-{
-  "parent": "vampirism:item/hunter_axe",
-  "textures": {
-    "texture": "vampirism:item/hunter_axe_enhanced"
-  }
-}

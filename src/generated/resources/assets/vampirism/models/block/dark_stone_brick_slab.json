@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/slab",
-  "textures": {
-    "bottom": "vampirism:block/dark_stone_bricks",
-    "side": "vampirism:block/dark_stone_bricks",
-    "top": "vampirism:block/dark_stone_bricks"
-  }
-}

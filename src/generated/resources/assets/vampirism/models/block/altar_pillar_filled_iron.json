@@ -1,6 +1,0 @@
-{
-  "parent": "vampirism:block/altar_pillar_filled",
-  "textures": {
-    "filler": "minecraft:block/iron_block"
-  }
-}

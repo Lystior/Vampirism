@@ -1,6 +1,0 @@
-{
-  "parent": "vampirism:block/candle_stick_filled",
-  "textures": {
-    "candle": "minecraft:block/light_blue_candle"
-  }
-}

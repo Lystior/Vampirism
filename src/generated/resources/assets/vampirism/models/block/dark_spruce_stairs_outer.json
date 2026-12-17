@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/outer_stairs",
-  "textures": {
-    "bottom": "vampirism:block/dark_spruce_planks",
-    "side": "vampirism:block/dark_spruce_planks",
-    "top": "vampirism:block/dark_spruce_planks"
-  }
-}
