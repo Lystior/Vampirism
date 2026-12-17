@@ -9,5 +9,6 @@
   "commands.vampirism.cure": "Cured %s player(s) of vampirism",
   "commands.vampirism.blood": "Set blood of %s player(s) to %s",
   "message.vampirism.became_vampire": "Your heart stops. Your thirst begins.",
-  "message.vampirism.cured": "Warmth floods back into your veins."
+  "message.vampirism.cured": "Warmth floods back into your veins.",
+  "message.vampirism.no_xp_left": "They have no experience left to drain"
 }

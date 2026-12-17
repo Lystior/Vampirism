@@ -1,6 +1,7 @@
 package de.teamlapen.vampirism.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import de.teamlapen.vampirism.BloodBottleItem;
 import de.teamlapen.vampirism.Feeding;
@@ -50,6 +51,8 @@ public final class VampirismClient {
     private static final ResourceLocation THREE_QUARTER = VampirismMod.id("blood_bar/three_quarter");
     private static final ResourceLocation FULL = VampirismMod.id("blood_bar/full");
     private static final ResourceLocation FANG = VampirismMod.id("fang/fang");
+    private static final ResourceLocation PROGRESS_BACKGROUND = VampirismMod.id("fang/progress_background");
+    private static final ResourceLocation PROGRESS_FOREGROUND = VampirismMod.id("fang/progress_foreground");
     private static boolean biteHeld;
 
     private VampirismClient() {
@@ -87,7 +90,10 @@ public final class VampirismClient {
                 biteHeld = false;
                 return;
             }
-            if (ClientVampire.feeding && mc.player.tickCount % 20 == 0) spawnBiteParticles(mc);
+            if (ClientVampire.feeding) {
+                if (ClientVampire.feedTicks % 20 == 0) spawnBiteParticles(mc);
+                ClientVampire.feedTicks++;
+            }
             boolean down = BITE.isDown() && mc.screen == null;
             if (down && !biteHeld) {
                 biteHeld = true;
@@ -105,8 +111,9 @@ public final class VampirismClient {
             if (!ClientVampire.vampire) return;
             if (event.getName().equals(VanillaGuiLayers.FOOD_LEVEL)) {
                 event.setCanceled(true);
-            } else if (event.getName().equals(VanillaGuiLayers.CROSSHAIR) && renderFangs(event.getGuiGraphics())) {
-                event.setCanceled(true);
+            } else if (event.getName().equals(VanillaGuiLayers.CROSSHAIR)) {
+                renderFeedProgress(event.getGuiGraphics(), event.getPartialTick().getGameTimeDeltaPartialTick(false));
+                if (renderFangs(event.getGuiGraphics())) event.setCanceled(true);
             }
         }
 
@@ -136,6 +143,21 @@ public final class VampirismClient {
         RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
         RenderSystem.disableBlend();
         return true;
+    }
+
+    private static void renderFeedProgress(GuiGraphics graphics, float partialTick) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!ClientVampire.feeding || mc.player == null || mc.player.isSpectator() || !mc.options.getCameraType().isFirstPerson()) return;
+        float progress = ((ClientVampire.feedTicks % 20) + partialTick) / 20f;
+        int x = graphics.guiWidth() / 2 - 8;
+        int y = graphics.guiHeight() / 2 - 7 + 16;
+        int l = (int) (progress * 14.0F) + 2;
+        RenderSystem.enableBlend();
+        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE_MINUS_DST_COLOR, GlStateManager.DestFactor.ONE_MINUS_SRC_COLOR, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+        graphics.blitSprite(PROGRESS_BACKGROUND, x, y, 16, 2);
+        graphics.blitSprite(PROGRESS_FOREGROUND, 16, 2, 0, 0, x, y, l, 2);
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableBlend();
     }
 
     private static void spawnBiteParticles(Minecraft mc) {

@@ -4,6 +4,7 @@ import de.teamlapen.vampirism.ModRegistry;
 import de.teamlapen.vampirism.network.SyncVampirePayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundSource;
 
 public final class ClientVampire {
@@ -13,6 +14,7 @@ public final class ClientVampire {
     public static boolean feeding;
     public static int feedTarget = -1;
     public static boolean held;
+    public static int feedTicks;
     private static SimpleSoundInstance feedingSound;
 
     private ClientVampire() {
@@ -25,7 +27,10 @@ public final class ClientVampire {
         feedTarget = payload.feedTarget();
         held = payload.held();
         boolean nowFeeding = feedTarget != -1;
-        if (nowFeeding && !feeding) startSound();
+        if (nowFeeding && !feeding) {
+            feedTicks = 0;
+            startSound();
+        }
         if (!nowFeeding && feeding) stopSound();
         feeding = nowFeeding;
     }
@@ -34,7 +39,7 @@ public final class ClientVampire {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
         if (feedingSound != null && mc.getSoundManager().isActive(feedingSound)) return;
-        feedingSound = new SimpleSoundInstance(ModRegistry.FEEDING_SOUND.get(), SoundSource.PLAYERS, 0.8f, 1f, mc.player.getRandom(), mc.player.getX(), mc.player.getY(), mc.player.getZ());
+        feedingSound = new SimpleSoundInstance(ModRegistry.FEEDING_SOUND.get().getLocation(), SoundSource.PLAYERS, 0.4f, 1f, mc.player.getRandom(), true, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true);
         mc.getSoundManager().play(feedingSound);
     }
 

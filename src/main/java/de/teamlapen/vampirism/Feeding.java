@@ -1,6 +1,8 @@
 package de.teamlapen.vampirism;
 
 import de.teamlapen.vampirism.particle.FlyingBloodParticleOptions;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.EntityTypeTags;
@@ -73,6 +75,7 @@ public final class Feeding {
         int want = Math.max(1, (int) data.drainRate);
         int taken = Experience.drain(victim, want);
         if (taken <= 0) {
+            noXpLeft(biter);
             stop(biter);
             return;
         }
@@ -106,6 +109,10 @@ public final class Feeding {
         }
     }
 
+    private static void noXpLeft(ServerPlayer biter) {
+        biter.displayClientMessage(Component.translatable("message.vampirism.no_xp_left").withStyle(ChatFormatting.DARK_RED), true);
+    }
+
     public static int mobBlood(LivingEntity target) {
         int blood = target.getData(ModRegistry.MOB_BLOOD);
         if (blood < 0) {
@@ -128,7 +135,10 @@ public final class Feeding {
         if (target instanceof Player victim) {
             if (victim.isCreative() || victim.isSpectator()) return false;
             if (!biter.server.isPvpAllowed() || !biter.canHarmPlayer(victim)) return false;
-            if (Experience.total(victim) <= 0) return false;
+            if (Experience.total(victim) <= 0) {
+                noXpLeft(biter);
+                return false;
+            }
             return true;
         }
         return mobBlood(target) > 0;
