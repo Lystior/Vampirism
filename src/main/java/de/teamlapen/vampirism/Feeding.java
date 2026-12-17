@@ -1,12 +1,8 @@
 package de.teamlapen.vampirism;
 
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
+import de.teamlapen.vampirism.particle.FlyingBloodParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -19,11 +15,8 @@ import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
 public final class Feeding {
-    private static final DustParticleOptions BLOOD_DUST = new DustParticleOptions(new Vector3f(0.55f, 0f, 0.02f), 0.9f);
     private static final int PLAYER_STEP = 4;
     private static final int MOB_STEP = 10;
     private static final int XP_PER_BLOOD = 4;
@@ -43,12 +36,7 @@ public final class Feeding {
         data.feedTicks = 0;
         data.drainRate = START_RATE;
         data.xpBuffer = 0;
-        data.nextHeartbeat = 6;
         data.dirty = true;
-        biter.level().playSound(null, biter.getX(), biter.getY(), biter.getZ(), ModRegistry.BITE_SOUND.get(), SoundSource.PLAYERS, 0.3f, 0.9f + biter.getRandom().nextFloat() * 0.1f);
-        if (target instanceof ServerPlayer victim) {
-            victim.displayClientMessage(Component.translatable("message.vampirism.being_drained", biter.getDisplayName()), true);
-        }
         hold(biter, target);
     }
 
@@ -65,15 +53,10 @@ public final class Feeding {
             stop(biter);
             return;
         }
-        if (data.feedTicks >= data.nextHeartbeat) {
-            float progress = target instanceof Player ? progress(data) : 0.3f;
-            heartbeat(biter, target, progress);
-            data.nextHeartbeat = data.feedTicks + Math.round(26 - 14 * progress);
+        if (data.feedTicks % 20 == 0) {
+            hold(biter, target);
+            ((ServerLevel) biter.level()).sendParticles(new FlyingBloodParticleOptions(biter.getId(), true), target.getX(), target.getY() + target.getEyeHeight() / 2, target.getZ(), 10, 0.1, 0.1, 0.1, 0);
         }
-        if (data.feedTicks % 40 == 20) {
-            biter.playNotifySound(SoundEvents.GENERIC_DRINK, SoundSource.PLAYERS, 0.12f, 0.7f + biter.getRandom().nextFloat() * 0.1f);
-        }
-        if (data.feedTicks % 10 == 0) hold(biter, target);
         data.feedTicks++;
         if (target instanceof Player victim) {
             if (data.feedTicks % PLAYER_STEP == 0) drainPlayer(biter, data, victim);
@@ -90,7 +73,6 @@ public final class Feeding {
         int want = Math.max(1, (int) data.drainRate);
         int taken = Experience.drain(victim, want);
         if (taken <= 0) {
-            biter.displayClientMessage(Component.translatable("message.vampirism.drained"), true);
             stop(biter);
             return;
         }
@@ -101,22 +83,6 @@ public final class Feeding {
         data.xpBuffer %= XP_PER_BLOOD;
         if (bloodGained > 0) gainBlood(biter, data, bloodGained, bloodGained * 0.8f);
         victim.causeFoodExhaustion(0.4f);
-        flow(biter, victim, Math.min(12, 2 + taken / 2));
-        if (data.feedTicks % (PLAYER_STEP * 3) == 0) {
-            biter.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.05f, 0.5f + progress(data) * 0.8f);
-        }
-    }
-
-    private static float progress(VampireData data) {
-        return Math.max(0f, Math.min(1f, (data.drainRate - START_RATE) / (MAX_RATE - START_RATE)));
-    }
-
-    private static void heartbeat(ServerPlayer biter, LivingEntity target, float progress) {
-        float pitch = 0.95f + progress * 0.2f;
-        biter.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 0.35f, pitch);
-        if (target instanceof ServerPlayer victim) {
-            victim.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 0.35f, pitch);
-        }
     }
 
     private static void drainMob(ServerPlayer biter, VampireData data, LivingEntity target) {
@@ -134,7 +100,6 @@ public final class Feeding {
         if (gained > 0) gainBlood(biter, data, gained, 0.5f);
         biter.giveExperiencePoints(1);
         target.setLastHurtByMob(biter);
-        flow(biter, target, 3);
         if (blood - 1 <= 0) {
             target.hurt(biter.damageSources().playerAttack(biter), Float.MAX_VALUE);
             stop(biter);
@@ -163,10 +128,7 @@ public final class Feeding {
         if (target instanceof Player victim) {
             if (victim.isCreative() || victim.isSpectator()) return false;
             if (!biter.server.isPvpAllowed() || !biter.canHarmPlayer(victim)) return false;
-            if (Experience.total(victim) <= 0) {
-                biter.displayClientMessage(Component.translatable("message.vampirism.drained"), true);
-                return false;
-            }
+            if (Experience.total(victim) <= 0) return false;
             return true;
         }
         return mobBlood(target) > 0;
@@ -179,20 +141,8 @@ public final class Feeding {
 
     private static void hold(Player biter, LivingEntity target) {
         target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20, 7, false, false));
-        if (target instanceof Player victim) victim.getData(ModRegistry.VAMPIRE).heldTicks = 15;
+        if (target instanceof Player victim) victim.getData(ModRegistry.VAMPIRE).heldTicks = 25;
         biter.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 25, 4, false, false));
-    }
-
-    private static void flow(Player biter, LivingEntity source, int count) {
-        if (!(biter.level() instanceof ServerLevel level)) return;
-        Vec3 mouth = biter.getEyePosition().subtract(0, 0.15, 0);
-        Vec3 from = source.position().add(0, source.getBbHeight() * 0.75, 0);
-        Vec3 offset = from.subtract(mouth);
-        for (int i = 0; i < count; i++) {
-            double jitter = 0.25;
-            level.sendParticles(ParticleTypes.ENCHANT, mouth.x, mouth.y, mouth.z, 0, offset.x + (level.random.nextDouble() - 0.5) * jitter, offset.y + (level.random.nextDouble() - 0.5) * jitter, offset.z + (level.random.nextDouble() - 0.5) * jitter, 1);
-        }
-        level.sendParticles(BLOOD_DUST, from.x, from.y, from.z, Math.max(1, count / 3), 0.15, 0.1, 0.15, 0);
     }
 
     private static void gainBlood(ServerPlayer biter, VampireData data, int amount, float saturation) {

@@ -210,6 +210,6 @@ public final class VampireEvents {
         data.lastSentVampire = data.vampire;
         data.lastSentFeeding = feeding;
         data.lastSentHeld = held;
-        PacketDistributor.sendToPlayer(player, new SyncVampirePayload(data.vampire, data.blood, data.saturation, feeding, held));
+        PacketDistributor.sendToPlayer(player, new SyncVampirePayload(data.vampire, data.blood, data.saturation, data.feedTarget, held));
     }
 }

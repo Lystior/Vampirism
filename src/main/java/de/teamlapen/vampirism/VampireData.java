@@ -19,7 +19,6 @@ public class VampireData implements INBTSerializable<CompoundTag> {
     public float drainRate;
     public int xpBuffer;
     public int heldTicks;
-    public int nextHeartbeat;
 
     public int lastSentBlood = -1;
     public float lastSentSaturation = -1;

@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.systems.RenderSystem;
 import de.teamlapen.vampirism.BloodBottleItem;
 import de.teamlapen.vampirism.Feeding;
-import de.teamlapen.vampirism.ModRegistry;
 import de.teamlapen.vampirism.VampireData;
 import de.teamlapen.vampirism.VampirismMod;
 import de.teamlapen.vampirism.network.BitePayload;
@@ -14,7 +13,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.ResourceLocation;
+import de.teamlapen.vampirism.ModRegistry;
 import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.core.particles.ItemParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -57,6 +63,11 @@ public final class VampirismClient {
         }
 
         @SubscribeEvent
+        public static void onParticles(RegisterParticleProvidersEvent event) {
+            event.registerSpecial(ModRegistry.FLYING_BLOOD.get(), new FlyingBloodParticle.Provider());
+        }
+
+        @SubscribeEvent
         public static void onKeys(RegisterKeyMappingsEvent event) {
             event.register(BITE);
         }
@@ -76,6 +87,7 @@ public final class VampirismClient {
                 biteHeld = false;
                 return;
             }
+            if (ClientVampire.feeding && mc.player.tickCount % 20 == 0) spawnBiteParticles(mc);
             boolean down = BITE.isDown() && mc.screen == null;
             if (down && !biteHeld) {
                 biteHeld = true;
@@ -100,7 +112,7 @@ public final class VampirismClient {
 
         @SubscribeEvent
         public static void onFov(ComputeFovModifierEvent event) {
-            if (ClientVampire.held) event.setNewFovModifier(1f);
+            if (ClientVampire.held) event.setNewFovModifier(1f + (event.getNewFovModifier() - 1f) * 0.4f);
         }
 
         @SubscribeEvent
@@ -116,13 +128,38 @@ public final class VampirismClient {
         if (!(mc.hitResult instanceof EntityHitResult hit) || !canBite(mc, hit.getEntity())) return false;
         int left = graphics.guiWidth() / 2 - 8;
         int top = graphics.guiHeight() / 2 - 4;
-        float alpha = ClientVampire.feeding ? 0.6f + 0.35f * (float) Math.sin(mc.gui.getGuiTicks() * 0.3f) : 0.9f;
         RenderSystem.enableBlend();
-        graphics.setColor(0.85f, 0.05f, 0.08f, alpha);
+        graphics.setColor(1f, 1f, 1f, 0.7f);
         graphics.blitSprite(FANG, left, top, 16, 10);
-        graphics.setColor(1f, 1f, 1f, 1f);
+        RenderSystem.setShaderColor(1f, 0f, 0f, 0.8f);
+        graphics.blitSprite(FANG, 16, 10, 0, 0, left, top, 16, 10);
+        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
         RenderSystem.disableBlend();
         return true;
+    }
+
+    private static void spawnBiteParticles(Minecraft mc) {
+        Player player = mc.player;
+        Entity entity = mc.level.getEntity(ClientVampire.feedTarget);
+        if (entity != null) {
+            double dx = player.getX() - entity.getX(), dy = player.getY() - entity.getY(), dz = player.getZ() - entity.getZ();
+            double x = entity.getX(), y = entity.getY(), z = entity.getZ();
+            for (int i = 0; i < 10; i++) {
+                mc.level.addParticle(ParticleTypes.CRIT, x, y, z, dx, dy, dz);
+                x = entity.getX() + mc.level.random.nextGaussian();
+                y = entity.getY() + mc.level.random.nextGaussian();
+                z = entity.getZ() + mc.level.random.nextGaussian();
+            }
+        }
+        for (int j = 0; j < 16; ++j) {
+            Vec3 v = new Vec3((player.getRandom().nextFloat() - 0.5D) * 0.1D, Math.random() * 0.1D + 0.1D, 0.0D);
+            v = v.xRot(-player.getXRot() * (float) Math.PI / 180F).yRot(-player.getYRot() * (float) Math.PI / 180F);
+            double d0 = -player.getRandom().nextFloat() * 0.6D - 0.3D;
+            Vec3 p = new Vec3((player.getRandom().nextFloat() - 0.5D) * 0.3D, d0, 0.6D);
+            p = p.xRot(-player.getXRot() * (float) Math.PI / 180F).yRot(-player.getYRot() * (float) Math.PI / 180F);
+            p = p.add(player.getX(), player.getY() + player.getEyeHeight(), player.getZ());
+            mc.level.addParticle(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.APPLE)), p.x, p.y, p.z, v.x, v.y + 0.05D, v.z);
+        }
     }
 
     private static boolean canBite(Minecraft mc, Entity entity) {

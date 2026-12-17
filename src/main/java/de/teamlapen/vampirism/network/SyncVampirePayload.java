@@ -7,13 +7,13 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import org.jetbrains.annotations.NotNull;
 
-public record SyncVampirePayload(boolean vampire, int blood, float saturation, boolean feeding, boolean held) implements CustomPacketPayload {
+public record SyncVampirePayload(boolean vampire, int blood, float saturation, int feedTarget, boolean held) implements CustomPacketPayload {
     public static final Type<SyncVampirePayload> TYPE = new Type<>(VampirismMod.id("sync_vampire"));
     public static final StreamCodec<ByteBuf, SyncVampirePayload> CODEC = StreamCodec.composite(
             ByteBufCodecs.BOOL, SyncVampirePayload::vampire,
             ByteBufCodecs.VAR_INT, SyncVampirePayload::blood,
             ByteBufCodecs.FLOAT, SyncVampirePayload::saturation,
-            ByteBufCodecs.BOOL, SyncVampirePayload::feeding,
+            ByteBufCodecs.VAR_INT, SyncVampirePayload::feedTarget,
             ByteBufCodecs.BOOL, SyncVampirePayload::held,
             SyncVampirePayload::new);
 
